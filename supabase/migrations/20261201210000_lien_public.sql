@@ -123,11 +123,14 @@ begin
   end if;
 
   -- Boutique : ce qui est imprimé sur le PDF. Email : celui de contact
-  -- seulement, jamais l'email de connexion.
+  -- seulement, jamais l'email de connexion (Paramètres le préremplit comme
+  -- email de contact : s'il est identique, il n'est pas renvoyé).
   select jsonb_build_object(
            'name', p.business_name,
            'phone', p.phone,
-           'email', p.receipt_email,
+           'email', case when lower(btrim(p.receipt_email)) is distinct from lower(btrim(p.email))
+                          and not exists (select 1 from auth.users u where u.id = p.id and lower(u.email) = lower(btrim(p.receipt_email)))
+                         then p.receipt_email end,
            'address', p.receipt_address,
            'city', p.receipt_city,
            'note', p.receipt_note,
