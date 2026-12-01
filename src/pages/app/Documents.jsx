@@ -12,6 +12,7 @@ import PrivacyToggle from '../../components/PrivacyToggle';
 import FreeTrialNotice from '../../components/FreeTrialNotice';
 import PublicLinkDialog from '../../components/PublicLinkDialog';
 import SendToClient, { SentBadge, documentTarget } from '../../components/SendToClient';
+import SharePdfButton from '../../components/SharePdfButton';
 
 const dateFr = (iso) => (iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 
@@ -173,6 +174,7 @@ export default function Documents() {
                     <td>
                       <div className="doc-actions">
                         <SendToClient icon className="btn btn-outline btn-sm" target={documentTarget(d)} account={account} onChange={load} />
+                        <SharePdfButton icon className="btn btn-outline btn-sm" account={account} doc={d} />
                         <button type="button" className="btn btn-ghost btn-sm" title="Télécharger le PDF" aria-label={`Télécharger le PDF ${d.number}`} onClick={() => downloadDocumentPdf(account, d)}>
                           <i className="ti ti-download" />
                         </button>

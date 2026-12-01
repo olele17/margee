@@ -10,6 +10,7 @@ import PrivacyToggle from '../../components/PrivacyToggle';
 import FreeTrialNotice from '../../components/FreeTrialNotice';
 import PublicLinkDialog from '../../components/PublicLinkDialog';
 import SendToClient, { SentBadge, receiptTarget } from '../../components/SendToClient';
+import SharePdfButton from '../../components/SharePdfButton';
 import '../../styles/stock.css';
 
 const blank = {
@@ -156,6 +157,7 @@ export default function Sales() {
           {lastReceipt.sentAt && <div style={{ marginBottom: 10 }}><SentBadge sentAt={lastReceipt.sentAt} /></div>}
           <div className="form-actions receipt-actions" style={{ marginTop: 0 }}>
             <SendToClient target={receiptTarget(lastReceipt)} account={account} onChange={(p) => { setLastReceipt((r) => (r ? { ...r, ...p } : r)); reload(); }} />
+            <SharePdfButton account={account} sale={lastReceipt} />
             <button className="btn btn-dark" onClick={() => downloadReceiptPdf(account, lastReceipt)}>
               <i className="ti ti-file-invoice" /> Télécharger le reçu (PDF)
             </button>
@@ -279,6 +281,7 @@ export default function Sales() {
                     <td>
                       <div className="sales-actions">
                         <SendToClient icon className="icon-btn icon-btn--soft" target={receiptTarget(s)} account={account} onChange={reload} />
+                        <SharePdfButton icon className="icon-btn icon-btn--soft" account={account} sale={s} />
                         <button
                           type="button"
                           className="icon-btn icon-btn--download"

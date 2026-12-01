@@ -8,6 +8,7 @@ import { downloadDocumentPdf } from '../../utils/documentPdf';
 import FreeTrialNotice from '../../components/FreeTrialNotice';
 import PublicLinkDialog from '../../components/PublicLinkDialog';
 import SendToClient, { SentBadge, documentTarget } from '../../components/SendToClient';
+import SharePdfButton from '../../components/SharePdfButton';
 import '../../styles/documents.css';
 
 const DEFAULT_NOTES = {
@@ -250,6 +251,7 @@ export default function DocumentEditor() {
                     if (p.clientPhone) setForm((f) => ({ ...f, clientPhone: p.clientPhone }));
                   }}
                 />
+                <SharePdfButton className="btn btn-outline btn-lg" account={account} doc={saved} />
                 <SentBadge sentAt={saved.sentAt} />
                 <span className="doc-hint">Le client voit la dernière version enregistrée.</span>
               </>
