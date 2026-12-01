@@ -57,6 +57,8 @@ export default function Settings() {
   const [saved, setSaved] = useState(false);
   const [err, setErr] = useState('');
 
+  // Rempli une fois par compte : un rechargement du compte (interrupteur
+  // Stock, session renouvelée…) ne doit pas effacer la saisie en cours.
   useEffect(() => {
     if (!account) return;
     const rs = account.receiptSettings || {};
@@ -74,7 +76,7 @@ export default function Settings() {
     setColorAccent(isHexColor(rs.colorAccent) ? rs.colorAccent : DEFAULT_RECEIPT_COLORS.accent);
     setTemplate(account.whatsappTemplate || DEFAULT_TEMPLATE);
     setCountryCode(account.defaultCountryCode || DEFAULT_COUNTRY_CODE);
-  }, [account]);
+  }, [account?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!account) return null;
   const sub = account.subscription || {};
@@ -118,6 +120,9 @@ export default function Settings() {
         await api.updateSendSettings(account.id, { template: tpl, countryCode });
       }
       await refresh();
+      // Champs vidés : la valeur par défaut réapparaît
+      setTemplate(tpl || DEFAULT_TEMPLATE);
+      setContactEmail((v) => v.trim() || account.email || '');
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
     } catch (e2) {
