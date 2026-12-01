@@ -1,14 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import useBusinessData from '../../hooks/useBusinessData';
 import * as api from '../../services/api';
-import { CHALLENGE_TYPES, computeChallengeProgress, periodPreset, fmt, fmtN } from '../../utils/calc';
+import { CHALLENGE_TYPES, CHALLENGE_COVERS, computeChallengeProgress, periodPreset, fmt, fmtN } from '../../utils/calc';
 import ChallengeCard from '../../components/ChallengeCard';
+import ChallengeEntriesDialog from '../../components/ChallengeEntriesDialog';
+import { prepareCover } from '../../utils/coverImage';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import '../../styles/notes-challenges.css';
 import { useAmountsHidden } from '../../utils/amountPrivacy';
 import PrivacyToggle from '../../components/PrivacyToggle';
 
-const blank = () => ({ title: '', type: 'ca', target: '', productId: '', preset: 'month', ...periodPreset('month') });
+// cover : { kind: 'none' | 'color' | 'photo' | 'keep', color?, blob?, ext?, type?, preview? }
+const blank = () => ({
+  title: '', description: '', type: 'ca', target: '', unitLabel: '', productId: '',
+  preset: 'month', ...periodPreset('month'), cover: { kind: 'none' }, coverPath: null, coverUrl: null,
+});
 
 // Titre proposé automatiquement si l'utilisateur n'en saisit pas
 function autoTitle(form, products) {
@@ -19,6 +25,7 @@ function autoTitle(form, products) {
     case 'sales_count': return `${fmtN(t)} ventes`;
     case 'product_units': return `${fmtN(t)} × ${products.find((p) => p.id === form.productId)?.name || 'produit'}`;
     case 'ad_budget': return `Pubs : pas plus de ${fmt(t)}`;
+    case 'custom': return `${fmtN(t)} ${form.unitLabel.trim() || 'à atteindre'}`;
     default: return 'Mon challenge';
   }
 }
@@ -42,7 +49,14 @@ export default function Challenges() {
   const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState('ongoing');
   const [toDelete, setToDelete] = useState(null);
+  const [entriesFor, setEntriesFor] = useState(null); // id du challenge dont on saisit les avancées
+  const [coverBusy, setCoverBusy] = useState(false);
   const formRef = useRef(null);
+  const fileRef = useRef(null);
+
+  // Aperçu local de la photo choisie : libéré quand il change
+  const preview = form.cover.kind === 'photo' ? form.cover.preview : null;
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
   useEffect(() => {
     if (!account) return;
@@ -82,10 +96,30 @@ export default function Challenges() {
   }, 0);
   const openNew = () => { setForm(blank()); setEditing(null); setErr(''); setOpen(true); focusForm(); };
   const openEdit = (c) => {
-    setForm({ title: c.title, type: c.type, target: String(c.target), productId: c.productId || '', preset: 'custom', startDate: c.startDate, endDate: c.endDate });
+    setForm({
+      title: c.title, description: c.description || '', type: c.type, target: String(c.target), unitLabel: c.unitLabel || '',
+      productId: c.productId || '', preset: 'custom', startDate: c.startDate, endDate: c.endDate,
+      cover: c.coverPath ? { kind: 'keep' } : c.coverColor ? { kind: 'color', color: c.coverColor } : { kind: 'none' },
+      coverPath: c.coverPath, coverUrl: c.coverUrl,
+    });
     setEditing(c.id); setErr(''); setOpen(true); focusForm();
   };
   const close = () => { setOpen(false); setEditing(null); setErr(''); };
+
+  const pickPhoto = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setErr(''); setCoverBusy(true);
+    try {
+      const prepared = await prepareCover(file);
+      setForm((f) => ({ ...f, cover: { kind: 'photo', ...prepared, preview: URL.createObjectURL(prepared.blob) } }));
+    } catch (e2) {
+      setErr(e2.message);
+    } finally {
+      setCoverBusy(false);
+    }
+  };
 
   const setPreset = (preset) => {
     if (preset === 'custom') setForm((f) => ({ ...f, preset }));
@@ -98,6 +132,8 @@ export default function Challenges() {
     const target = Number(form.target);
     if (!form.target || !Number.isFinite(target) || target <= 0) { setErr("L'objectif doit être supérieur à 0."); return; }
     if (form.type === 'product_units' && !form.productId) { setErr('Choisis le produit concerné.'); return; }
+    if (form.type === 'custom' && !Number.isInteger(target)) { setErr("L'objectif doit être un nombre entier."); return; }
+    if (form.type === 'custom' && !form.unitLabel.trim()) { setErr('Indique ce que tu comptes (ex : abonnés, clients, vidéos).'); return; }
     if (!form.startDate || !form.endDate) { setErr('Choisis une date de début et une date de fin.'); return; }
     if (form.endDate <= form.startDate) { setErr('La date de fin doit être après la date de début.'); return; }
     setSaving(true);
@@ -105,8 +141,12 @@ export default function Challenges() {
       const list = await api.saveChallenge(account.id, {
         id: editing,
         title: form.title.trim() || autoTitle(form, products),
+        description: form.description,
         type: form.type,
         target,
+        unitLabel: form.unitLabel,
+        cover: form.cover,
+        coverPath: form.coverPath,
         productId: form.type === 'product_units' ? form.productId : null,
         startDate: form.startDate,
         endDate: form.endDate,
@@ -123,7 +163,7 @@ export default function Challenges() {
   const confirmDelete = async () => {
     const id = toDelete.id;
     setToDelete(null);
-    setChallenges(await api.deleteChallenge(account.id, id));
+    setChallenges(await api.deleteChallenge(account.id, id, toDelete.coverPath));
     if (editing === id) close();
   };
   const cancelDelete = useCallback(() => setToDelete(null), []);
@@ -136,7 +176,7 @@ export default function Challenges() {
       <div className="section-header">
         <div>
           <h2 className="section-title">Challenges</h2>
-          <div className="section-sub">Fixe-toi un objectif : Margee+ suit ta progression automatiquement avec tes ventes et tes pubs.</div>
+          <div className="section-sub">Fixe-toi un objectif : Margee+ suit ta progression avec tes ventes et tes pubs, ou crée ton propre objectif et note tes avancées.</div>
         </div>
         <PrivacyToggle />
         <button className="btn btn-primary" onClick={open ? close : openNew}>
@@ -156,7 +196,7 @@ export default function Challenges() {
             </div>
             <div className="field">
               <label htmlFor="ch-target">
-                {form.type === 'ad_budget' ? 'Budget maximum (F) *' : unit === 'money' ? 'Montant à atteindre (F) *' : form.type === 'product_units' ? 'Nombre de pièces *' : 'Nombre de ventes *'}
+                {form.type === 'ad_budget' ? 'Budget maximum (F) *' : unit === 'money' ? 'Montant à atteindre (F) *' : form.type === 'product_units' ? 'Nombre de pièces *' : form.type === 'custom' ? 'Objectif à atteindre *' : 'Nombre de ventes *'}
               </label>
               <input
                 id="ch-target"
@@ -169,6 +209,12 @@ export default function Challenges() {
                 placeholder={unit === 'money' ? 'Ex : 100000' : 'Ex : 20'}
               />
             </div>
+            {form.type === 'custom' && (
+              <div className="field" style={{ gridColumn: '1/-1' }}>
+                <label htmlFor="ch-unit">Ce que tu comptes *</label>
+                <input id="ch-unit" maxLength={30} value={form.unitLabel} onChange={(e) => setForm({ ...form, unitLabel: e.target.value })} placeholder="Ex : abonnés, clients, vidéos, livraisons" />
+              </div>
+            )}
             {form.type === 'product_units' && (
               <div className="field" style={{ gridColumn: '1/-1' }}>
                 <label htmlFor="ch-product">Produit *</label>
@@ -185,8 +231,51 @@ export default function Challenges() {
                 maxLength={120}
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
-                placeholder={form.target ? autoTitle(form, products) : 'Ex : CA 100 000 F ce mois'}
+                placeholder={form.target ? autoTitle(form, products) : form.type === 'custom' ? 'Ex : 200 abonnés TikTok' : 'Ex : CA 100 000 F ce mois'}
               />
+            </div>
+            <div className="field" style={{ gridColumn: '1/-1' }}>
+              <label htmlFor="ch-desc">Description (facultatif)</label>
+              <textarea id="ch-desc" rows={3} maxLength={500} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Ton plan, ta motivation, la récompense que tu t'offres si tu réussis…" />
+              <div className="nc-count">{form.description.length} / 500</div>
+            </div>
+            <div className="field" style={{ gridColumn: '1/-1' }}>
+              <span className="nc-label" id="ch-cover-label">Image de couverture</span>
+              <div className="nc-cover-pick">
+                <div
+                  className="nc-cover-preview"
+                  style={form.cover.kind === 'color' ? { background: CHALLENGE_COVERS[form.cover.color]?.bg, color: CHALLENGE_COVERS[form.cover.color]?.ink } : undefined}
+                >
+                  {form.cover.kind === 'photo' && <img src={form.cover.preview} alt="Aperçu de la photo de couverture" />}
+                  {form.cover.kind === 'keep' && form.coverUrl && <img src={form.coverUrl} alt="Photo de couverture actuelle" />}
+                  {form.cover.kind === 'color' && <i className={`ti ${CHALLENGE_TYPES[form.type]?.icon || 'ti-target-arrow'}`} aria-hidden="true" />}
+                  {form.cover.kind === 'none' && <span>Sans couverture</span>}
+                  {coverBusy && <span className="nc-cover-busy">Préparation…</span>}
+                </div>
+                <div className="nc-cover-tools">
+                  <div className="nc-swatches" role="group" aria-labelledby="ch-cover-label">
+                    <button type="button" className={`nc-swatch nc-swatch--none${form.cover.kind === 'none' ? ' on' : ''}`} aria-pressed={form.cover.kind === 'none'} aria-label="Sans couverture" onClick={() => setForm({ ...form, cover: { kind: 'none' } })}>
+                      <i className="ti ti-ban" aria-hidden="true" />
+                    </button>
+                    {Object.entries(CHALLENGE_COVERS).map(([k, c]) => (
+                      <button
+                        key={k}
+                        type="button"
+                        className={`nc-swatch${form.cover.kind === 'color' && form.cover.color === k ? ' on' : ''}`}
+                        style={{ background: c.bg }}
+                        aria-pressed={form.cover.kind === 'color' && form.cover.color === k}
+                        aria-label={`Couleur ${c.label}`}
+                        onClick={() => setForm({ ...form, cover: { kind: 'color', color: k } })}
+                      />
+                    ))}
+                  </div>
+                  <input ref={fileRef} id="ch-photo" type="file" accept="image/*" className="sr-only" onChange={pickPhoto} />
+                  <button type="button" className="btn btn-outline btn-sm" onClick={() => fileRef.current?.click()} disabled={coverBusy}>
+                    <i className="ti ti-photo-plus" aria-hidden="true" /> {form.cover.kind === 'photo' || form.cover.kind === 'keep' ? 'Changer la photo' : 'Ajouter une photo'}
+                  </button>
+                  <div className="nc-count">La photo est recadrée et allégée sur ton téléphone avant l'envoi.</div>
+                </div>
+              </div>
             </div>
             <div className="field" style={{ gridColumn: '1/-1' }}>
               <span className="nc-label" id="ch-period-label">Période *</span>
@@ -207,7 +296,9 @@ export default function Challenges() {
           </div>
           <p className="nc-hint">
             <i className="ti ti-info-circle" aria-hidden="true" />
-            {form.type === 'ad_budget'
+            {form.type === 'custom'
+              ? 'Après la création, ajoute tes avancées depuis la carte du challenge (bouton « Avancée »).'
+              : form.type === 'ad_budget'
               ? 'Réussi si tes pubs de la période restent sous ce budget.'
               : form.type === 'profit'
                 ? 'Bénéfice calculé comme sur le tableau de bord : CA − coût de revient − pubs − livraisons à ta charge.'
@@ -215,7 +306,7 @@ export default function Challenges() {
           </p>
           {err && <div className="nc-err" role="alert">{err}</div>}
           <div className="form-actions">
-            <button type="submit" className="btn btn-dark btn-lg" disabled={saving}>
+            <button type="submit" className="btn btn-dark btn-lg" disabled={saving || coverBusy}>
               {saving ? 'Enregistrement…' : editing ? 'Enregistrer' : 'Créer le challenge'}
             </button>
             <button type="button" className="btn btn-ghost btn-lg" onClick={close}>Annuler</button>
@@ -286,6 +377,7 @@ export default function Challenges() {
                     productName={products.find((p) => p.id === challenge.productId)?.name}
                     onEdit={openEdit}
                     onDelete={setToDelete}
+                    onEntries={(c) => setEntriesFor(c.id)}
                   />
                 ))}
               </div>
@@ -294,12 +386,19 @@ export default function Challenges() {
         </>
       )}
 
+      <ChallengeEntriesDialog
+        challenge={challenges.find((c) => c.id === entriesFor) || null}
+        accountId={account.id}
+        onClose={() => setEntriesFor(null)}
+        onDone={setChallenges}
+      />
+
       <ConfirmDialog
         open={!!toDelete}
         danger
         icon="ti-trash"
         title="Supprimer ce challenge ?"
-        message={toDelete ? `« ${toDelete.title} » sera supprimé définitivement.` : ''}
+        message={toDelete ? `« ${toDelete.title} » sera supprimé définitivement${toDelete.type === 'custom' ? ', avec ses avancées' : ''}.` : ''}
         confirmLabel="Supprimer"
         onCancel={cancelDelete}
         onConfirm={confirmDelete}

@@ -96,6 +96,20 @@ export const CHALLENGE_TYPES = {
   sales_count: { label: 'Nombre de ventes', short: 'Ventes', unit: 'count', icon: 'ti-receipt' },
   product_units: { label: "Ventes d'un produit précis", short: 'Ventes du produit', unit: 'count', icon: 'ti-package' },
   ad_budget: { label: 'Budget pub à ne pas dépasser', short: 'Budget pub', unit: 'money', icon: 'ti-speakerphone' },
+  // Objectif libre : texte et unité au choix, progression saisie à la main
+  custom: { label: 'Objectif libre (tu saisis tes avancées)', short: 'Objectif libre', unit: 'count', icon: 'ti-flag', manual: true },
+};
+
+/** Couvertures de couleur proposées (mêmes clés que la contrainte SQL). */
+export const CHALLENGE_COVERS = {
+  gold:   { label: 'Or',     bg: 'linear-gradient(135deg, #F3D48B 0%, #D4A03A 55%, #9A6B12 100%)', ink: '#14161C' },
+  ink:    { label: 'Nuit',   bg: 'linear-gradient(135deg, #3A3F4B 0%, #14161C 70%)', ink: '#FFFFFF' },
+  green:  { label: 'Vert',   bg: 'linear-gradient(135deg, #9ED9B0 0%, #2E8B57 60%, #1E5E3B 100%)', ink: '#FFFFFF' },
+  blue:   { label: 'Bleu',   bg: 'linear-gradient(135deg, #A9CBF5 0%, #2F6FC4 60%, #1D4685 100%)', ink: '#FFFFFF' },
+  rose:   { label: 'Rose',   bg: 'linear-gradient(135deg, #F7C2D2 0%, #D9507A 60%, #9C2C50 100%)', ink: '#FFFFFF' },
+  violet: { label: 'Violet', bg: 'linear-gradient(135deg, #CDBAF2 0%, #7B4FD1 60%, #4E2C93 100%)', ink: '#FFFFFF' },
+  orange: { label: 'Orange', bg: 'linear-gradient(135deg, #FBD0A6 0%, #E67A2E 60%, #A8501A 100%)', ink: '#FFFFFF' },
+  teal:   { label: 'Turquoise', bg: 'linear-gradient(135deg, #A6E3DE 0%, #1F9C93 60%, #136B65 100%)', ink: '#FFFFFF' },
 };
 
 // Dates au format AAAA-MM-JJ (même référence que les ventes : today())
@@ -126,6 +140,7 @@ export function periodPreset(kind, ref = today()) {
  * - sales_count   : nombre de ventes (1 vente = 1 reçu)
  * - product_units : pièces vendues du produit choisi
  * - ad_budget     : pubs dépensées ; réussir = rester sous la cible
+ * - custom        : somme des avancées saisies à la main dans la période
  * Statut calculé : upcoming | ongoing | success | failed
  */
 export function computeChallengeProgress(challenge, sales, ads, products = [], now = today()) {
@@ -144,6 +159,7 @@ export function computeChallengeProgress(challenge, sales, ads, products = [], n
     productMissing = !products.some((p) => p.id === challenge.productId);
     realized = periodSales.filter((s) => s.productId === challenge.productId).reduce((a, s) => a + Number(s.qty), 0);
   } else if (type === 'ad_budget') realized = periodAds.reduce((a, x) => a + Number(x.amount), 0);
+  else if (type === 'custom') realized = (challenge.entries || []).filter((e) => inPeriod(e.date)).reduce((a, e) => a + Number(e.amount), 0);
 
   const isBudget = type === 'ad_budget';
   const started = now >= startDate;
@@ -168,6 +184,7 @@ export function computeChallengeProgress(challenge, sales, ads, products = [], n
   return {
     realized, target, percent, remaining, daysLeft, daysUntilStart, totalDays, perDay,
     status, isBudget, productMissing, unit: CHALLENGE_TYPES[type]?.unit || 'money',
+    unitLabel: type === 'custom' ? (challenge.unitLabel || '') : '',
   };
 }
 

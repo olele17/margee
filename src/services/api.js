@@ -889,25 +889,64 @@ export async function togglePinNote(accountId, noteId) {
 // recalculés à chaque affichage (computeChallengeProgress dans calc.js).
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+const COVER_BUCKET = 'challenge-covers';
+
+const mapEntry = (e) => ({
+  id: e.id,
+  amount: Number(e.amount),
+  date: e.entry_date,
+  note: e.note || '',
+  createdAt: e.created_at,
+});
+
 const mapChallenge = (r) => ({
   id: r.id,
   accountId: r.account_id,
   title: r.title,
+  description: r.description || '',
   type: r.type,
   target: Number(r.target),
+  unitLabel: r.unit_label || '',
   productId: r.product_id,
   startDate: r.start_date,
   endDate: r.end_date,
+  coverColor: r.cover_color || null,
+  coverPath: r.cover_path || null,
+  coverUrl: null,
+  // Avancées saisies à la main (objectif libre), de la plus ancienne à la plus récente
+  entries: (r.challenge_entries || []).map(mapEntry)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt)),
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
 
 export async function listChallenges(accountId) {
-  const rows = await fetchAll(() => requireSupabase().from('challenges').select('*')
+  const sb = requireSupabase();
+  const rows = await fetchAll(() => sb.from('challenges')
+    .select('*, challenge_entries(id, amount, entry_date, note, created_at)')
     .eq('account_id', accountId).order('created_at').order('id'));
-  return rows.map(mapChallenge);
+  const list = rows.map(mapChallenge);
+  // Photos de couverture : liens temporaires (stockage privé)
+  const paths = list.map((c) => c.coverPath).filter(Boolean);
+  if (paths.length) {
+    const { data } = await sb.storage.from(COVER_BUCKET).createSignedUrls(paths, 60 * 60 * 6);
+    const urls = new Map((data || []).filter((d) => d.signedUrl).map((d) => [d.path, d.signedUrl]));
+    list.forEach((c) => { if (c.coverPath) c.coverUrl = urls.get(c.coverPath) || null; });
+  }
+  return list;
 }
 
+async function removeCoverFile(path) {
+  if (!path) return;
+  // Nettoyage : un échec ne bloque pas l'action de l'utilisateur
+  await requireSupabase().storage.from(COVER_BUCKET).remove([path]).catch(() => {});
+}
+
+/**
+ * Enregistre un challenge.
+ * challenge.cover : { kind: 'color', color } | { kind: 'photo', blob, ext, type }
+ *                   | { kind: 'keep' } | { kind: 'none' }
+ */
 export async function saveChallenge(accountId, challenge) {
   const type = challenge.type;
   if (!CHALLENGE_TYPES[type]) throw new Error("Choisis un type d'objectif.");
@@ -926,21 +965,72 @@ export async function saveChallenge(accountId, challenge) {
   }
   const title = String(challenge.title || '').trim().slice(0, 120);
   if (!title) throw new Error('Donne un titre à ton challenge.');
+  const description = String(challenge.description || '').trim().slice(0, 500) || null;
+  let unitLabel = null;
+  if (type === 'custom') {
+    unitLabel = String(challenge.unitLabel || '').trim().slice(0, 30);
+    if (!unitLabel) throw new Error("Indique ce que tu comptes (ex : abonnés, clients, vidéos).");
+  }
 
-  const row = { title, type, target: Math.round(target), product_id: productId, start_date: startDate, end_date: endDate };
+  const cover = challenge.cover || { kind: 'keep' };
+  const row = {
+    title, description, type, target: Math.round(target), unit_label: unitLabel,
+    product_id: productId, start_date: startDate, end_date: endDate,
+  };
+  if (cover.kind === 'color') { row.cover_color = cover.color; row.cover_path = null; }
+  if (cover.kind === 'none') { row.cover_color = null; row.cover_path = null; }
+
   const sb = requireSupabase();
-  const { error } = challenge.id
-    ? await sb.from('challenges').update(row).eq('id', challenge.id).eq('account_id', accountId)
-    : await sb.from('challenges').insert(row);
-  if (error) throw toDataError(error, "Impossible d'enregistrer le challenge. Réessaie.");
+  let id = challenge.id;
+  const oldPath = challenge.coverPath || null;
+  if (id) {
+    const { error } = await sb.from('challenges').update(row).eq('id', id).eq('account_id', accountId);
+    if (error) throw toDataError(error, "Impossible d'enregistrer le challenge. Réessaie.");
+  } else {
+    const { data, error } = await sb.from('challenges').insert(row).select('id').single();
+    if (error) throw toDataError(error, "Impossible d'enregistrer le challenge. Réessaie.");
+    id = data.id;
+  }
+
+  // Photo : envoyée après l'enregistrement (il faut l'identifiant du challenge)
+  if (cover.kind === 'photo') {
+    const path = `${accountId}/${id}-${Date.now()}.${cover.ext}`;
+    const { error: upErr } = await sb.storage.from(COVER_BUCKET).upload(path, cover.blob, { contentType: cover.type, upsert: false });
+    if (upErr) throw new Error("Challenge enregistré, mais la photo n'a pas pu être envoyée. Réessaie depuis « Modifier ».");
+    const { error: e2 } = await sb.from('challenges').update({ cover_path: path, cover_color: null }).eq('id', id).eq('account_id', accountId);
+    if (e2) { await removeCoverFile(path); throw toDataError(e2, "La photo n'a pas pu être enregistrée. Réessaie."); }
+    if (oldPath && oldPath !== path) await removeCoverFile(oldPath);
+  } else if ((cover.kind === 'color' || cover.kind === 'none') && oldPath) {
+    await removeCoverFile(oldPath);
+  }
   return listChallenges(accountId);
 }
 
-export async function deleteChallenge(accountId, challengeId) {
+export async function deleteChallenge(accountId, challengeId, coverPath = null) {
   const { error } = await requireSupabase().from('challenges').delete().eq('id', challengeId).eq('account_id', accountId);
   if (error) throw toDataError(error, 'Impossible de supprimer le challenge. Réessaie.');
+  await removeCoverFile(coverPath);
   return listChallenges(accountId);
 }
+
+// Avancée d'un objectif libre (+ ou −), datée dans la période du challenge
+export async function addChallengeEntry(accountId, challengeId, { amount, date, note }) {
+  const n = Number(amount);
+  if (!Number.isInteger(n) || n === 0) throw new Error('Indique un nombre entier différent de 0.');
+  if (!ISO_DATE.test(date || '')) throw new Error('Choisis une date.');
+  const { error } = await requireSupabase().from('challenge_entries').insert({
+    challenge_id: challengeId, amount: n, entry_date: date, note: String(note || '').trim().slice(0, 200) || null,
+  });
+  if (error) throw toDataError(error, "Impossible d'enregistrer l'avancée. Réessaie.");
+  return listChallenges(accountId);
+}
+
+export async function deleteChallengeEntry(accountId, entryId) {
+  const { error } = await requireSupabase().from('challenge_entries').delete().eq('id', entryId).eq('account_id', accountId);
+  if (error) throw toDataError(error, "Impossible de supprimer l'avancée. Réessaie.");
+  return listChallenges(accountId);
+}
+
 
 // ── ESSAIS GRATUITS (plan Free) ──────────────────────────────────
 // Reçus + devis + factures déjà créés par le compte connecté (RPC

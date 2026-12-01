@@ -9,7 +9,7 @@ import { money } from '../utils/amountPrivacy';
  * Fenêtres du stock (même style que ConfirmDialog) : Échap ou clic à côté
  * ferme, Tab reste dans la fenêtre, le focus revient au bouton d'origine.
  */
-function StockModal({ open, title, icon, onClose, children, wide = false }) {
+export function StockModal({ open, title, icon, onClose, children, wide = false }) {
   const ref = useRef(null);
   const close = useRef(onClose);
   close.current = onClose;
