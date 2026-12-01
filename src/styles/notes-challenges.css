@@ -518,3 +518,45 @@
   .nc-cover-preview { max-width: 100%; }
 }
 .stock-dialog .nc-chips { margin: 4px 0 14px; }
+
+/* ══ Évolution des challenges en cours (graphique) ══════════════ */
+.nc-evo { padding: 18px; margin-bottom: 16px; min-width: 0; }
+.nc-evo-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.nc-evo-title { margin: 0; font-size: 18px; font-weight: 800; }
+.nc-evo-sub { margin: 2px 0 0; font-size: 13px; color: var(--muted-text); }
+.nc-evo-legend { display: flex; gap: 14px; font-size: 12.5px; font-weight: 600; color: var(--muted-text); }
+.nc-evo-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.nc-evo-key { display: inline-block; width: 18px; height: 0; border-top: 2px solid #8A6210; vertical-align: middle; }
+.nc-evo-key--ideal { border-top: 2px dashed #2F6FC4; }
+.nc-evo-chips { margin-top: 12px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.nc-evo-chips::-webkit-scrollbar { display: none; }
+.nc-evo-chips .nc-chip { flex-shrink: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nc-evo-verdict { display: flex; align-items: flex-start; gap: 8px; margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; font-size: 13.5px; line-height: 1.45; }
+.nc-evo-verdict i { font-size: 18px; flex-shrink: 0; }
+.nc-evo-verdict.is-good { background: var(--success-bg); color: var(--success); }
+.nc-evo-verdict.is-late { background: var(--cream-2); color: var(--gold-dark-aa); }
+.nc-evo-verdict strong { color: var(--dark-text); }
+.nc-evo-chart { position: relative; margin-top: 10px; width: 100%; min-width: 0; touch-action: pan-y; cursor: crosshair; border-radius: 12px; }
+.nc-evo-chart:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.nc-evo-chart svg { display: block; }
+.nc-evo-grid { stroke: #EFE9DC; stroke-width: 1; }
+.nc-evo-base { stroke: #CFC6B4; stroke-width: 1; }
+.nc-evo-axis { font-size: 11px; fill: var(--muted-text); font-variant-numeric: tabular-nums; }
+.nc-evo-cross { stroke: #9AA0AA; stroke-width: 1; stroke-dasharray: 3 3; }
+.nc-evo-tip {
+  position: absolute; top: 4px; width: 180px; pointer-events: none; padding: 8px 10px; border-radius: 10px;
+  background: var(--ink, #14161C); color: #ffffff; font-size: 12.5px; line-height: 1.6; box-shadow: 0 6px 18px rgba(20, 22, 28, 0.2);
+}
+.nc-evo-tip .nc-evo-key--real { border-top-color: #F3D48B; }
+.nc-evo-tip .nc-evo-key--ideal { border-top-color: #A9CBF5; }
+.nc-evo-tip-date { font-weight: 800; }
+.nc-evo-empty { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13.5px; color: var(--muted-text); }
+.nc-evo-foot { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 6px; font-size: 13px; color: var(--muted-text); }
+.nc-evo-foot strong { color: var(--dark-text); }
+.nc-evo-table { margin-top: 10px; font-size: 13px; }
+.nc-evo-table summary { cursor: pointer; font-weight: 700; color: var(--gold-dark-aa); min-height: 32px; display: flex; align-items: center; }
+.nc-evo-table-scroll { max-height: 240px; overflow: auto; margin-top: 6px; border: 1px solid var(--border-light); border-radius: 10px; }
+.nc-evo-table table { width: 100%; border-collapse: collapse; }
+.nc-evo-table th, .nc-evo-table td { padding: 6px 10px; text-align: left; border-top: 1px solid var(--border-light); white-space: nowrap; }
+.nc-evo-table th { position: sticky; top: 0; background: var(--bg-page); font-size: 12px; border-top: 0; }
+@media (max-width: 480px) { .nc-evo { padding: 14px; } .nc-evo-legend { width: 100%; } }

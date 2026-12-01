@@ -188,6 +188,48 @@ export function computeChallengeProgress(challenge, sales, ads, products = [], n
   };
 }
 
+/**
+ * Évolution d'un challenge jour par jour (graphique de la page Challenges).
+ * points : du 1er jour à aujourd'hui (ou à la fin si terminé), avec
+ *   value = cumul réalisé à la fin du jour, ideal = rythme régulier pour
+ *   atteindre la cible le dernier jour (budget pub : dépense max régulière).
+ * Même calcul que computeChallengeProgress, réparti par jour.
+ */
+export function challengeSeries(challenge, sales, ads, now = today()) {
+  const { type, startDate, endDate } = challenge;
+  const target = Number(challenge.target) || 0;
+  const totalDays = daysBetweenIso(startDate, endDate) + 1;
+  const last = now < endDate ? now : endDate;
+  if (now < startDate) return { points: [], totalDays, target };
+
+  const inPeriod = (d) => d >= startDate && d <= last;
+  const byDay = new Map();
+  const add = (d, v) => byDay.set(d, (byDay.get(d) || 0) + v);
+  const daySales = sales.filter((x) => inPeriod(x.date));
+  const dayAds = ads.filter((x) => inPeriod(x.date));
+  if (type === 'ca') daySales.forEach((x) => add(x.date, x.qty * x.price));
+  else if (type === 'sales_count') daySales.forEach((x) => add(x.date, 1));
+  else if (type === 'product_units') daySales.filter((x) => x.productId === challenge.productId).forEach((x) => add(x.date, Number(x.qty)));
+  else if (type === 'ad_budget') dayAds.forEach((x) => add(x.date, Number(x.amount)));
+  else if (type === 'custom') (challenge.entries || []).filter((e) => inPeriod(e.date)).forEach((e) => add(e.date, Number(e.amount)));
+  else if (type === 'profit') {
+    // Bénéfice net du jour (même formule que le tableau de bord)
+    const dates = new Set([...daySales.map((x) => x.date), ...dayAds.map((x) => x.date)]);
+    dates.forEach((d) => add(d, computeStats(daySales.filter((x) => x.date === d), dayAds.filter((x) => x.date === d), []).netProfit));
+  }
+
+  const points = [];
+  let cum = 0;
+  const start = _parse(startDate);
+  const n = daysBetweenIso(startDate, last) + 1;
+  for (let i = 0; i < n; i++) {
+    const d = _iso(new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
+    cum += byDay.get(d) || 0;
+    points.push({ date: d, value: cum, ideal: (target * (i + 1)) / totalDays });
+  }
+  return { points, totalDays, target };
+}
+
 /* ══════════════════════════════════════════════════════════════════
    QUOTA DE REÇUS DU PLAN
    Free : limite sur le TOTAL des reçus émis (sans durée).

@@ -4,6 +4,7 @@ import * as api from '../../services/api';
 import { CHALLENGE_TYPES, CHALLENGE_COVERS, computeChallengeProgress, periodPreset, fmt, fmtN } from '../../utils/calc';
 import ChallengeCard from '../../components/ChallengeCard';
 import ChallengeEntriesDialog from '../../components/ChallengeEntriesDialog';
+import ChallengeEvolution from '../../components/ChallengeEvolution';
 import { prepareCover } from '../../utils/coverImage';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import '../../styles/notes-challenges.css';
@@ -88,6 +89,9 @@ export default function Challenges() {
         ? b.challenge.endDate.localeCompare(a.challenge.endDate)
         : a.challenge.endDate.localeCompare(b.challenge.endDate)));
   }, [items, tab]);
+  // Graphique : challenges en cours, celui qui finit le plus tôt d'abord
+  const ongoingItems = useMemo(() => items.filter((i) => i.progress.status === 'ongoing')
+    .sort((a, b) => a.challenge.endDate.localeCompare(b.challenge.endDate)), [items]);
   const tabCount = (key) => items.filter((i) => TABS.find((x) => x.key === key).match(i.progress.status)).length;
 
   const focusForm = () => setTimeout(() => {
@@ -322,6 +326,7 @@ export default function Challenges() {
         </div>
       ) : (
         <>
+          {ongoingItems.length > 0 && <ChallengeEvolution items={ongoingItems} sales={sales} ads={ads} />}
           <div className="nc-summary">
             <div className="nc-summary-item">
               <span className="nc-summary-icon" aria-hidden="true"><i className="ti ti-trophy" /></span>
