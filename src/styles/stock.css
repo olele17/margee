@@ -158,3 +158,16 @@
 .sales-actions { display: flex; gap: 4px; align-items: center; }
 .sales-actions .icon-btn { width: 36px; height: 36px; font-size: 18px; }
 @media (max-width: 560px) { .receipt-actions .btn { flex: 1 1 100%; justify-content: center; } .sales-actions .icon-btn { width: 40px; height: 40px; } }
+
+/* Paramètres : envoi au client */
+.send-set-sub { display: block; margin: 0 0 12px; font-size: 12.5px; color: var(--muted-text); line-height: 1.5; }
+.send-set .field .send-set-sub { margin: 6px 0 0; }
+.send-set textarea { width: 100%; box-sizing: border-box; resize: vertical; line-height: 1.5; }
+.send-vars { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.send-var { min-height: 36px; padding: 0 12px; border: 1px solid var(--border-light); border-radius: 999px; background: #ffffff; color: var(--dark-text); font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; cursor: pointer; }
+.send-var:hover { border-color: var(--gold); background: var(--cream-2); }
+.send-var:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.send-warn { display: flex; gap: 6px; margin: 8px 0 0; font-size: 12.5px; font-weight: 600; color: var(--gold-dark-aa); overflow-wrap: anywhere; }
+.send-preview { margin: 14px 0 8px; padding: 12px 14px; border-radius: 14px; background: var(--cream-2); border-left: 4px solid var(--gold); }
+.send-preview-label { font-size: 11.5px; font-weight: 700; color: var(--gold-dark-aa); }
+.send-preview p { margin: 4px 0 0; font-size: 14px; line-height: 1.5; color: var(--dark-text); white-space: pre-line; overflow-wrap: anywhere; }

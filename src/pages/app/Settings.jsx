@@ -9,6 +9,8 @@ import { RECEIPT_THEMES, DEFAULT_RECEIPT_COLORS, getReceiptColors, isHexColor, m
 import { isFreeTier, MARGEE_URL } from '../../utils/pdfBrand';
 import { fmt } from '../../utils/calc';
 import SignaturePad from '../../components/SignaturePad';
+import SendSettings from '../../components/SendSettings';
+import { DEFAULT_COUNTRY_CODE, DEFAULT_TEMPLATE } from '../../utils/whatsapp';
 import InstallButton from '../../pwa/InstallButton';
 import useInstallPrompt from '../../pwa/useInstallPrompt';
 import { useHasPaidPlan } from '../../components/PaidOnly';
@@ -47,6 +49,10 @@ export default function Settings() {
   const [colorPrimary, setColorPrimary] = useState(DEFAULT_RECEIPT_COLORS.primary);
   const [colorAccent, setColorAccent] = useState(DEFAULT_RECEIPT_COLORS.accent);
 
+  // Envoi au client (WhatsApp)
+  const [template, setTemplate] = useState(DEFAULT_TEMPLATE);
+  const [countryCode, setCountryCode] = useState(DEFAULT_COUNTRY_CODE);
+
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [err, setErr] = useState('');
@@ -66,6 +72,8 @@ export default function Settings() {
     setSignatureImage(rs.signatureImage || null);
     setColorPrimary(isHexColor(rs.colorPrimary) ? rs.colorPrimary : DEFAULT_RECEIPT_COLORS.primary);
     setColorAccent(isHexColor(rs.colorAccent) ? rs.colorAccent : DEFAULT_RECEIPT_COLORS.accent);
+    setTemplate(account.whatsappTemplate || DEFAULT_TEMPLATE);
+    setCountryCode(account.defaultCountryCode || DEFAULT_COUNTRY_CODE);
   }, [account]);
 
   if (!account) return null;
@@ -104,6 +112,11 @@ export default function Settings() {
         colorPrimary: themeId === 'margee' ? null : colorPrimary.toUpperCase(),
         colorAccent: themeId === 'margee' ? null : colorAccent.toUpperCase(),
       });
+      // Message par défaut (ou vide) : enregistré comme « par défaut » (null)
+      const tpl = template.trim() === DEFAULT_TEMPLATE ? null : template.trim() || null;
+      if (tpl !== (account.whatsappTemplate || null) || countryCode !== account.defaultCountryCode) {
+        await api.updateSendSettings(account.id, { template: tpl, countryCode });
+      }
       await refresh();
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
@@ -287,6 +300,9 @@ export default function Settings() {
               </div>
             )}
           </div>
+
+          {/* ── Envoi au client ────────────────────────────────── */}
+          <SendSettings template={template} onTemplate={setTemplate} code={countryCode} onCode={setCountryCode} businessName={businessName} />
 
           {/* ── Stock (Pro / Elite) : réglage enregistré tout de suite ── */}
           <StockSettings account={account} onSaved={refresh} />

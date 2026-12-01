@@ -616,6 +616,14 @@ export async function getStockAlertCount(accountId) {
 }
 
 /** Paramètre du compte : vendre même si le stock est à zéro. */
+/** Envoi au client : modèle de message (null = par défaut) et indicatif pays. */
+export async function updateSendSettings(accountId, { template, countryCode }) {
+  if (!/^[1-9]\d{0,2}$/.test(String(countryCode || ''))) throw new Error('Choisis un indicatif pays.');
+  const { error } = await requireSupabase().from('profiles')
+    .update({ whatsapp_template: String(template || '').trim().slice(0, 1000) || null, default_country_code: String(countryCode) }).eq('id', accountId);
+  if (error) throw toDataError(error, "Impossible d'enregistrer le message. Réessaie.");
+}
+
 export async function updateStockSettings(accountId, { allowNegativeStock }) {
   const { error } = await requireSupabase().from('profiles')
     .update({ allow_negative_stock: !!allowNegativeStock }).eq('id', accountId);
