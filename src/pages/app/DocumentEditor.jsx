@@ -6,6 +6,7 @@ import { fmt } from '../../utils/calc';
 import { KIND_LABELS, STATUS, computeTotals, emptyLine, todayIso, addDays } from '../../utils/documents';
 import { downloadDocumentPdf } from '../../utils/documentPdf';
 import FreeTrialNotice from '../../components/FreeTrialNotice';
+import PublicLinkDialog from '../../components/PublicLinkDialog';
 import '../../styles/documents.css';
 
 const DEFAULT_NOTES = {
@@ -47,6 +48,7 @@ export default function DocumentEditor() {
   const [saved, setSaved] = useState(null); // document enregistré (numéro, montants de la base)
   const [err, setErr] = useState('');
   const [saving, setSaving] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
   const [toast, setToast] = useState(location.state?.flash || '');
 
   useEffect(() => {
@@ -236,9 +238,20 @@ export default function DocumentEditor() {
             <button type="button" className="btn btn-dark btn-lg" onClick={() => save(true)} disabled={saving}>
               <i className="ti ti-download" /> Enregistrer et télécharger le PDF
             </button>
+            {saved?.publicToken && (
+              <button type="button" className="btn btn-outline btn-lg" onClick={() => setLinkOpen(true)}>
+                <i className="ti ti-link" aria-hidden="true" /> Lien du document
+              </button>
+            )}
           </div>
         </aside>
       </div>
+
+      <PublicLinkDialog
+        target={linkOpen && saved ? { type: saved.kind, id: saved.id, number: saved.number, token: saved.publicToken } : null}
+        onClose={() => setLinkOpen(false)}
+        onRotated={(token) => setSaved((d) => ({ ...d, publicToken: token }))}
+      />
     </div>
   );
 }

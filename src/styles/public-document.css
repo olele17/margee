@@ -1,0 +1,56 @@
+/* ══ Document public (/d/:token) : noir, or, crème ═══════════════ */
+.pd { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg-page, #FAF7F0); color: var(--dark-text, #14161C); }
+.pd-main { flex: 1; width: 100%; max-width: 640px; margin: 0 auto; padding: 24px 16px; box-sizing: border-box; }
+.pd-wait { text-align: center; padding: 80px 0; color: var(--muted-text); }
+
+.pd-msg { margin-top: 12vh; padding: 36px 22px; text-align: center; background: #ffffff; border: 1px solid var(--border-light); border-radius: 20px; }
+.pd-msg > i { font-size: 44px; color: var(--gold-dark-aa); }
+.pd-msg h1 { margin: 12px 0 8px; font-size: 21px; font-weight: 800; }
+.pd-msg p { margin: 0 0 18px; color: var(--muted-text); line-height: 1.55; }
+
+.pd-doc { background: #ffffff; border: 1px solid var(--border-light); border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(20, 22, 28, 0.06); padding-bottom: 20px; }
+.pd-head { display: flex; align-items: center; gap: 14px; padding: 20px; background: var(--ink); color: #ffffff; border-bottom: 4px solid var(--gold); }
+.pd-head > div { min-width: 0; }
+.pd-logo { width: 56px; height: 56px; flex-shrink: 0; object-fit: contain; background: #ffffff; border-radius: 12px; padding: 4px; box-sizing: border-box; }
+.pd-shop { font-size: 14px; font-weight: 700; color: var(--gold); overflow-wrap: anywhere; }
+.pd-type { margin: 2px 0 0; font-size: 20px; font-weight: 800; color: #ffffff; overflow-wrap: anywhere; }
+
+.pd-infos { margin: 0; padding: 16px 20px; display: grid; gap: 8px; border-bottom: 1px solid var(--border-light); font-size: 14.5px; }
+.pd-infos div, .pd-totals div { display: flex; justify-content: space-between; gap: 14px; }
+.pd-infos dt, .pd-totals dt { color: var(--muted-text); }
+.pd-infos dd, .pd-totals dd { margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.pd-paid { color: var(--success); }
+.pd-cancelled { color: var(--danger); }
+
+.pd-table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.pd-table th { padding: 10px 8px; text-align: right; font-size: 12px; font-weight: 700; color: var(--muted-text); background: var(--bg-page); white-space: nowrap; }
+.pd-table td { padding: 12px 8px; text-align: right; vertical-align: top; border-bottom: 1px solid var(--border-light); white-space: nowrap; color: var(--dark-text); }
+.pd-table th:first-child, .pd-table td:first-child { text-align: left; padding-left: 20px; white-space: normal; overflow-wrap: anywhere; }
+.pd-table th:last-child, .pd-table td:last-child { padding-right: 20px; }
+.pd-table td:first-child, .pd-table td:last-child { font-weight: 700; }
+
+.pd-totals { margin: 0; padding: 14px 20px 4px; display: grid; gap: 8px; font-size: 14.5px; }
+.pd-total { margin-top: 4px; padding: 12px 14px; border-radius: 12px; background: var(--gold); font-size: 17px; }
+.pd-total dt, .pd-total dd { color: var(--ink); font-weight: 800; }
+.pd-notes { margin: 14px 20px 0; padding: 12px 14px; border-radius: 12px; background: var(--cream-2, #F5ECD9); font-size: 13.5px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+
+.pd-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: calc(100% - 40px); min-height: 50px; margin: 18px 20px 0; border: 0; border-radius: 999px; background: var(--ink); color: #ffffff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.pd-btn i { color: var(--gold); font-size: 19px; }
+.pd-btn:disabled { opacity: 0.65; cursor: default; }
+.pd-btn:focus-visible, .pd-foot a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.pd-err { margin: 12px 20px 0; color: var(--danger); font-size: 13.5px; font-weight: 600; text-align: center; }
+
+.pd-foot { padding: 16px; text-align: center; font-size: 12.5px; }
+.pd-foot a { display: inline-flex; align-items: center; min-height: 40px; color: var(--muted-text); text-decoration: none; }
+.pd-foot a:hover { color: var(--dark-text); text-decoration: underline; }
+
+/* Téléphone : une ligne par produit, sans tableau à faire défiler */
+@media (max-width: 520px) {
+  .pd-table thead { display: none; }
+  .pd-table, .pd-table tbody, .pd-table tr { display: block; }
+  .pd-table tr { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 14px; padding: 12px 20px; border-bottom: 1px solid var(--border-light); }
+  .pd-table td, .pd-table td:first-child, .pd-table td:last-child { display: block; padding: 0; border: 0; text-align: left; }
+  .pd-table td:first-child { grid-column: 1 / -1; }
+  .pd-table td:last-child { text-align: right; }
+  .pd-table td[data-label]::before { content: attr(data-label) ' : '; font-weight: 500; color: var(--muted-text); }
+}

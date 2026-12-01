@@ -704,6 +704,7 @@ const mapSale = (r) => ({
   deliveryCost: Number(r.delivery_cost || 0),
   deliveryPaidByClient: !!r.delivery_paid_by_client,
   receiptNumber: r.receipt_number,
+  publicToken: r.public_token || null,
   createdAt: r.created_at,
 });
 
@@ -1087,6 +1088,21 @@ export async function markSupportRead() {
   await requireSupabase().rpc('mark_support_read');
 }
 
+// ── LIEN PUBLIC DES DOCUMENTS (/d/:token) ────────────────────────
+/** Document public (sans connexion) ; null si le lien est inconnu ou désactivé. */
+export async function getPublicDocument(token) {
+  const { data, error } = await requireSupabase().rpc('get_public_document', { p_token: String(token || '') });
+  if (error) throw toDataError(error, 'Impossible de charger le document.');
+  return data || null;
+}
+
+/** Désactive le lien actuel ; renvoie le nouveau jeton. type : receipt | quote | invoice */
+export async function rotatePublicLink(type, id) {
+  const { data, error } = await requireSupabase().rpc('rotate_public_link', { p_type: type, p_id: id });
+  if (error) throw toDataError(error, 'Impossible de désactiver le lien. Réessaie.');
+  return data;
+}
+
 // ══════════════════════════════════════════════════════════════════
 // FACTURES ET DEVIS (table documents, protégée par la RLS)
 // La base attribue le numéro (DEV-/FAC-AAAA-0001) et calcule tous les
@@ -1113,6 +1129,7 @@ function mapDocument(r) {
     total: Number(r.total),
     notes: r.notes || '',
     sourceQuoteId: r.source_quote_id,
+    publicToken: r.public_token || null,
     paidAt: r.paid_at,
     createdAt: r.created_at,
   };

@@ -8,6 +8,7 @@ import { SALE_RECORDED_EVENT } from '../../pwa/InstallPrompt';
 import { money, useAmountsHidden } from '../../utils/amountPrivacy';
 import PrivacyToggle from '../../components/PrivacyToggle';
 import FreeTrialNotice from '../../components/FreeTrialNotice';
+import PublicLinkDialog from '../../components/PublicLinkDialog';
 import '../../styles/stock.css';
 
 const blank = {
@@ -24,6 +25,7 @@ export default function Sales() {
   const [lastReceipt, setLastReceipt] = useState(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [linkFor, setLinkFor] = useState(null); // lien public affiché
   const [searchParams, setSearchParams] = useSearchParams();
   const [q, setQ] = useState(searchParams.get('q') || '');
 
@@ -82,6 +84,13 @@ export default function Sales() {
     window.dispatchEvent(new Event(SALE_RECORDED_EVENT));
     setForm(blank);
     setOpen(false);
+    reload();
+  };
+
+  const openLink = (s) => setLinkFor({ type: 'receipt', id: s.id, number: s.receiptNumber, token: s.publicToken });
+  const onRotated = (token) => {
+    setLinkFor((t) => ({ ...t, token }));
+    setLastReceipt((r) => (r && r.id === linkFor.id ? { ...r, publicToken: token } : r));
     reload();
   };
 
@@ -147,6 +156,11 @@ export default function Sales() {
             <button className="btn btn-dark" onClick={() => downloadReceiptPdf(account, lastReceipt)}>
               <i className="ti ti-file-invoice" /> Télécharger le reçu (PDF)
             </button>
+            {lastReceipt.publicToken && (
+              <button className="btn btn-outline" onClick={() => openLink(lastReceipt)}>
+                <i className="ti ti-link" aria-hidden="true" /> Lien du reçu
+              </button>
+            )}
             <button className="btn btn-ghost" onClick={() => setLastReceipt(null)}>Fermer</button>
           </div>
         </div>
@@ -267,6 +281,17 @@ export default function Sales() {
                         >
                           <i className="ti ti-download" aria-hidden="true" />
                         </button>
+                        {s.publicToken && (
+                          <button
+                            type="button"
+                            className="icon-btn icon-btn--soft"
+                            onClick={() => openLink(s)}
+                            aria-label={`Lien du reçu ${s.receiptNumber}`}
+                            title="Lien du reçu"
+                          >
+                            <i className="ti ti-link" aria-hidden="true" />
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="icon-btn icon-btn--danger"
@@ -285,6 +310,8 @@ export default function Sales() {
           </table>
         </div>
       </div>
+
+      <PublicLinkDialog target={linkFor} onClose={() => setLinkFor(null)} onRotated={onRotated} />
     </div>
   );
 }

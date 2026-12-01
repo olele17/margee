@@ -47,7 +47,7 @@ function addImageFit(doc, dataUrl, rightEdge, top, maxW, maxH) {
 // toLocaleString('fr-FR') — on la remplace par une espace normale pour le PDF.
 const f = (n) => fmt(n).replace(/[   ]/g, ' ');
 
-export function downloadReceiptPdf(account, sale) {
+export function buildReceiptPdf(account, sale) {
   const rs = account.receiptSettings || {};
   const C = getReceiptColors(rs).rgb;
   const contactEmail = rs.email || account.email;
@@ -221,5 +221,9 @@ export function downloadReceiptPdf(account, sale) {
   // Plan Free : « Créé gratuitement avec Margee+ »
   drawFreeBranding(doc, account, pageW, pageH - 8);
 
-  doc.save(`Recu_${sale.receiptNumber}.pdf`);
+  return doc;
+}
+
+export function downloadReceiptPdf(account, sale) {
+  buildReceiptPdf(account, sale).save(`Recu_${sale.receiptNumber}.pdf`);
 }

@@ -40,6 +40,7 @@ import Challenges from './pages/app/Challenges';
 import GoogleCallback from './pages/GoogleCallback';
 import Stock from './pages/app/Stock';
 import Legal, { LEGAL_PAGES } from './pages/Legal';
+import PublicDocument from './pages/PublicDocument';
 
 export default function App() {
   return (
@@ -53,6 +54,8 @@ export default function App() {
           <Route path="/mot-de-passe-oublie" element={<ForgotPassword />} />
           <Route path="/reinitialiser-mot-de-passe" element={<ResetPassword />} />
           <Route path="/auth/google" element={<GoogleCallback />} />
+          {/* Document d'un client, ouvert par un lien (sans connexion) */}
+          <Route path="/d/:token" element={<PublicDocument />} />
           {/* Pages légales */}
           {LEGAL_PAGES.map((p) => <Route key={p.path} path={p.path} element={<Legal page={p.path} />} />)}
 

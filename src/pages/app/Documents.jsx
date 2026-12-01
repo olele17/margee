@@ -10,6 +10,7 @@ import '../../styles/documents.css';
 import { money, useAmountsHidden } from '../../utils/amountPrivacy';
 import PrivacyToggle from '../../components/PrivacyToggle';
 import FreeTrialNotice from '../../components/FreeTrialNotice';
+import PublicLinkDialog from '../../components/PublicLinkDialog';
 
 const dateFr = (iso) => (iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 
@@ -32,6 +33,7 @@ export default function Documents() {
   const highlight = location.state?.highlight || null;
   const [toDelete, setToDelete] = useState(null);
   const [busy, setBusy] = useState('');
+  const [linkFor, setLinkFor] = useState(null); // lien public affiché
 
   const load = useCallback(() => api.listDocuments().then(setDocs).catch((e) => setErr(e.message)), []);
   useEffect(() => { load(); }, [load]);
@@ -172,6 +174,11 @@ export default function Documents() {
                         <button type="button" className="btn btn-ghost btn-sm" title="Télécharger le PDF" aria-label={`Télécharger le PDF ${d.number}`} onClick={() => downloadDocumentPdf(account, d)}>
                           <i className="ti ti-download" />
                         </button>
+                        {d.publicToken && (
+                          <button type="button" className="btn btn-ghost btn-sm" title="Lien du document" aria-label={`Lien du document ${d.number}`} onClick={() => setLinkFor({ type: d.kind, id: d.id, number: d.number, token: d.publicToken })}>
+                            <i className="ti ti-link" />
+                          </button>
+                        )}
                         <Link className="btn btn-ghost btn-sm" to={`/app/documents/${d.id}`} title="Modifier" aria-label={`Modifier ${d.number}`}><i className="ti ti-pencil" /></Link>
                         {d.kind === 'quote' && d.status !== 'refused' && d.status !== 'accepted' && (
                           <button type="button" className="btn btn-outline btn-sm" disabled={busy === d.id} onClick={() => convert(d)}>
@@ -193,6 +200,8 @@ export default function Documents() {
           </table>
         </div>
       </div>
+
+      <PublicLinkDialog target={linkFor} onClose={() => setLinkFor(null)} onRotated={(token) => { setLinkFor((t) => ({ ...t, token })); load(); }} />
 
       <ConfirmDialog
         open={!!toDelete}
