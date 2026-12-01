@@ -11,6 +11,7 @@ import { money, useAmountsHidden } from '../../utils/amountPrivacy';
 import PrivacyToggle from '../../components/PrivacyToggle';
 import FreeTrialNotice from '../../components/FreeTrialNotice';
 import PublicLinkDialog from '../../components/PublicLinkDialog';
+import SendToClient, { SentBadge, documentTarget } from '../../components/SendToClient';
 
 const dateFr = (iso) => (iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 
@@ -168,9 +169,10 @@ export default function Documents() {
                       {d.dueDate && <div className="doc-kind">{d.kind === 'quote' ? 'Valable' : 'Échéance'} : {dateFr(d.dueDate)}</div>}
                     </td>
                     <td className="bold">{money(d.total)}</td>
-                    <td><span className={`badge ${s.cls}`}><i className={`ti ${s.icon}`} aria-hidden="true" />{s.label}</span></td>
+                    <td><span className={`badge ${s.cls}`}><i className={`ti ${s.icon}`} aria-hidden="true" />{s.label}</span>{d.sentAt && <div><SentBadge sentAt={d.sentAt} /></div>}</td>
                     <td>
                       <div className="doc-actions">
+                        <SendToClient icon className="btn btn-outline btn-sm" target={documentTarget(d)} account={account} onChange={load} />
                         <button type="button" className="btn btn-ghost btn-sm" title="Télécharger le PDF" aria-label={`Télécharger le PDF ${d.number}`} onClick={() => downloadDocumentPdf(account, d)}>
                           <i className="ti ti-download" />
                         </button>

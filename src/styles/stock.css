@@ -146,3 +146,15 @@
 .pl-ok { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; color: var(--success); font-size: 13.5px; font-weight: 600; text-align: left; }
 .icon-btn--soft { background: #ffffff; border-color: var(--border-light); color: var(--dark-text); }
 .icon-btn--soft:hover { background: var(--bg-page); }
+
+/* Envoi au client */
+.sent-badge { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 8px; border-radius: 999px; background: var(--success-bg); color: var(--success); font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.send-note { font-size: 12px; font-weight: 600; color: var(--danger); white-space: normal; }
+.wa-keep { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13.5px; cursor: pointer; text-align: left; }
+.wa-keep input { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--gold-dark); }
+.receipt-actions { flex-wrap: wrap; }
+.receipt-actions .btn { flex: 0 0 auto; width: auto; max-width: 100%; }
+.sales-table th, .sales-table td { padding-left: 11px; padding-right: 11px; }
+.sales-actions { display: flex; gap: 4px; align-items: center; }
+.sales-actions .icon-btn { width: 36px; height: 36px; font-size: 18px; }
+@media (max-width: 560px) { .receipt-actions .btn { flex: 1 1 100%; justify-content: center; } .sales-actions .icon-btn { width: 40px; height: 40px; } }

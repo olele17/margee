@@ -7,6 +7,7 @@ import { KIND_LABELS, STATUS, computeTotals, emptyLine, todayIso, addDays } from
 import { downloadDocumentPdf } from '../../utils/documentPdf';
 import FreeTrialNotice from '../../components/FreeTrialNotice';
 import PublicLinkDialog from '../../components/PublicLinkDialog';
+import SendToClient, { SentBadge, documentTarget } from '../../components/SendToClient';
 import '../../styles/documents.css';
 
 const DEFAULT_NOTES = {
@@ -238,6 +239,21 @@ export default function DocumentEditor() {
             <button type="button" className="btn btn-dark btn-lg" onClick={() => save(true)} disabled={saving}>
               <i className="ti ti-download" /> Enregistrer et télécharger le PDF
             </button>
+            {saved?.publicToken && (
+              <>
+                <SendToClient
+                  className="btn btn-outline btn-lg"
+                  account={account}
+                  target={{ ...documentTarget(saved), clientPhone: form.clientPhone }}
+                  onChange={(p) => {
+                    setSaved((d) => ({ ...d, ...p }));
+                    if (p.clientPhone) setForm((f) => ({ ...f, clientPhone: p.clientPhone }));
+                  }}
+                />
+                <SentBadge sentAt={saved.sentAt} />
+                <span className="doc-hint">Le client voit la dernière version enregistrée.</span>
+              </>
+            )}
             {saved?.publicToken && (
               <button type="button" className="btn btn-outline btn-lg" onClick={() => setLinkOpen(true)}>
                 <i className="ti ti-link" aria-hidden="true" /> Lien du document

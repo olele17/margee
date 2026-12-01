@@ -9,6 +9,7 @@ import { money, useAmountsHidden } from '../../utils/amountPrivacy';
 import PrivacyToggle from '../../components/PrivacyToggle';
 import FreeTrialNotice from '../../components/FreeTrialNotice';
 import PublicLinkDialog from '../../components/PublicLinkDialog';
+import SendToClient, { SentBadge, receiptTarget } from '../../components/SendToClient';
 import '../../styles/stock.css';
 
 const blank = {
@@ -152,7 +153,9 @@ export default function Sales() {
       {lastReceipt && (
         <div className="form-card" style={{ borderTopColor: 'var(--gold)' }}>
           <div className="form-card-title"><i className="ti ti-circle-check" style={{ color: 'var(--gold)' }} /> Vente enregistrée — reçu {lastReceipt.receiptNumber}</div>
-          <div className="form-actions" style={{ marginTop: 0 }}>
+          {lastReceipt.sentAt && <div style={{ marginBottom: 10 }}><SentBadge sentAt={lastReceipt.sentAt} /></div>}
+          <div className="form-actions receipt-actions" style={{ marginTop: 0 }}>
+            <SendToClient target={receiptTarget(lastReceipt)} account={account} onChange={(p) => { setLastReceipt((r) => (r ? { ...r, ...p } : r)); reload(); }} />
             <button className="btn btn-dark" onClick={() => downloadReceiptPdf(account, lastReceipt)}>
               <i className="ti ti-file-invoice" /> Télécharger le reçu (PDF)
             </button>
@@ -239,7 +242,7 @@ export default function Sales() {
 
       <div className="table-wrap">
         <div className="table-scroll">
-          <table>
+          <table className="sales-table">
             <thead><tr><th>Date</th><th>Reçu</th><th>Produit</th><th>Client</th><th>Qté</th><th>Total</th><th>Livraison</th><th>Bénéfice</th><th></th></tr></thead>
             <tbody>
               {sorted.length === 0 && (
@@ -251,7 +254,10 @@ export default function Sales() {
                 return (
                   <tr key={s.id}>
                     <td>{s.date}</td>
-                    <td style={{ whiteSpace: 'nowrap' }}>{s.receiptNumber}</td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      {s.receiptNumber}
+                      {s.sentAt && <div><SentBadge sentAt={s.sentAt} /></div>}
+                    </td>
                     <td className="bold">{s.productName}</td>
                     <td>
                       {s.clientName || '—'}
@@ -271,7 +277,8 @@ export default function Sales() {
                     </td>
                     <td className={benef >= 0 ? 'amount-pos' : 'amount-neg'}>{money(benef)}</td>
                     <td>
-                      <div style={{ display: 'flex', gap: 5 }}>
+                      <div className="sales-actions">
+                        <SendToClient icon className="icon-btn icon-btn--soft" target={receiptTarget(s)} account={account} onChange={reload} />
                         <button
                           type="button"
                           className="icon-btn icon-btn--download"

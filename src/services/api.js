@@ -78,6 +78,9 @@ function mapAccount(profile, sub) {
     lastLoginAt: profile.last_login_at,
     savingsRulePercent: profile.savings_rule_percent,
     allowNegativeStock: !!profile.allow_negative_stock,
+    // Envoi au client : modèle de message (null = par défaut), indicatif pays
+    whatsappTemplate: profile.whatsapp_template || null,
+    defaultCountryCode: profile.default_country_code || '221',
     subscription: {
       status: sub?.status || 'pending',
       plan: sub?.plan_id || null,
@@ -705,6 +708,7 @@ const mapSale = (r) => ({
   deliveryPaidByClient: !!r.delivery_paid_by_client,
   receiptNumber: r.receipt_number,
   publicToken: r.public_token || null,
+  sentAt: r.sent_at || null,
   createdAt: r.created_at,
 });
 
@@ -1103,6 +1107,20 @@ export async function rotatePublicLink(type, id) {
   return data;
 }
 
+/** Note le clic « Envoyer sur WhatsApp » ; renvoie la date d'envoi. */
+export async function markDocumentSent(type, id) {
+  const { data, error } = await requireSupabase().rpc('mark_document_sent', { p_type: type, p_id: id, p_via: 'whatsapp' });
+  if (error) throw toDataError(error, "Impossible d'enregistrer l'envoi.");
+  return data;
+}
+
+/** Enregistre le numéro du client sur la vente, la facture ou le devis. */
+export async function setClientPhone(type, id, phone) {
+  const { data, error } = await requireSupabase().rpc('set_client_phone', { p_type: type, p_id: id, p_phone: phone });
+  if (error) throw toDataError(error, "Impossible d'enregistrer le numéro.");
+  return data;
+}
+
 // ══════════════════════════════════════════════════════════════════
 // FACTURES ET DEVIS (table documents, protégée par la RLS)
 // La base attribue le numéro (DEV-/FAC-AAAA-0001) et calcule tous les
@@ -1130,6 +1148,7 @@ function mapDocument(r) {
     notes: r.notes || '',
     sourceQuoteId: r.source_quote_id,
     publicToken: r.public_token || null,
+    sentAt: r.sent_at || null,
     paidAt: r.paid_at,
     createdAt: r.created_at,
   };
