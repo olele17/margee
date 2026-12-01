@@ -313,6 +313,14 @@ Deno.serve(async (req) => {
       .eq('account_id', accountId);
     if (anonErr) return fail(500, 'Anonymisation des paiements impossible : suppression annulée.');
 
+    // 1 bis. Photos de couverture des challenges (dossier du compte)
+    const covers = db.storage.from('challenge-covers');
+    const { data: coverFiles } = await covers.list(accountId, { limit: 1000 });
+    if (coverFiles?.length) {
+      const { error: coverErr } = await covers.remove(coverFiles.map((f) => `${accountId}/${f.name}`));
+      if (coverErr) return fail(500, 'Suppression des photos impossible : suppression annulée.');
+    }
+
     // 2. Suppression de l'utilisateur : le profil et toutes ses données
     //    suivent (on delete cascade) ; payments.account_id passe à null.
     const { error: delErr } = await db.auth.admin.deleteUser(accountId);
