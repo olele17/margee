@@ -171,3 +171,13 @@
 .send-preview { margin: 14px 0 8px; padding: 12px 14px; border-radius: 14px; background: var(--cream-2); border-left: 4px solid var(--gold); }
 .send-preview-label { font-size: 11.5px; font-weight: 700; color: var(--gold-dark-aa); }
 .send-preview p { margin: 4px 0 0; font-size: 14px; line-height: 1.5; color: var(--dark-text); white-space: pre-line; overflow-wrap: anywhere; }
+
+/* Icône WhatsApp verte (pastille blanche sur les boutons de couleur) */
+:root { --wa-green: #0E8A45; }
+.wa-btn .ti-brand-whatsapp { display: inline-grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; background: #ffffff; color: var(--wa-green); font-size: 19px; }
+.wa-btn.wa-btn--icon { background: #E1F5E8; border-color: #BCE5CB; }
+.wa-btn.wa-btn--icon:hover { background: #CDEDD9; }
+.wa-btn.wa-btn--icon .ti-brand-whatsapp { width: auto; height: auto; background: none; font-size: 21px; }
+.sent-badge .ti-brand-whatsapp { font-size: 14px; color: var(--wa-green); }
+.send-set .form-card-title .ti-brand-whatsapp, .stock-dialog-head .ti-brand-whatsapp { color: var(--wa-green); }
+.stock-dialog-head .confirm-icon:has(.ti-brand-whatsapp) { background: #E1F5E8; }

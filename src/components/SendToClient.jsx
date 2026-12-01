@@ -101,11 +101,11 @@ export default function SendToClient({ target, account, onChange, icon = false, 
   return (
     <>
       {icon ? (
-        <button type="button" className={className} onClick={start} aria-label={label} title="Envoyer sur WhatsApp">
+        <button type="button" className={`${className} wa-btn wa-btn--icon`} onClick={start} aria-label={label} title="Envoyer sur WhatsApp">
           <i className="ti ti-brand-whatsapp" aria-hidden="true" />
         </button>
       ) : (
-        <button type="button" className={className} onClick={start}>
+        <button type="button" className={`${className} wa-btn`} onClick={start}>
           <i className="ti ti-brand-whatsapp" aria-hidden="true" /> Envoyer sur WhatsApp
         </button>
       )}
@@ -125,7 +125,7 @@ export default function SendToClient({ target, account, onChange, icon = false, 
           {err && <div className="stock-err" role="alert">{err}</div>}
           <div className="confirm-actions">
             <button type="button" className="btn btn-outline" onClick={() => setAsk(false)}>Annuler</button>
-            <button type="submit" className="btn btn-dark"><i className="ti ti-brand-whatsapp" aria-hidden="true" /> Envoyer</button>
+            <button type="submit" className="btn btn-dark wa-btn"><i className="ti ti-brand-whatsapp" aria-hidden="true" /> Envoyer</button>
           </div>
         </form>
       </StockModal>
